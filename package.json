@@ -1,0 +1,10 @@
+{
+  "name": "dead-square",
+  "private": true,
+  "description": "Mobile browser zombie shooter set in downtown Crown Point, Indiana",
+  "scripts": {
+    "start": "npx serve .",
+    "test": "node tests/smoke.js",
+    "format": "npx prettier --write index.html styles.css \"src/**/*.js\" \"tests/*.js\""
+  }
+}

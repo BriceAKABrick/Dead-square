@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Dead Square: Crown Point</title>
+    <meta
+      name="claude:search"
+      content="A 3D third-person zombie shooter set in the real downtown of Crown Point, Indiana, on a snowy night. Players run five missions or endless rounds with a mystery box, power-ups, drinks and unlockable streets around the Old Lake County Courthouse, the old jail and the shops on the square, earn cash and upgrade guns. Gunfire uses real recordings. Touch controls for phones, plus keyboard and mouse."
+    />
+    <meta
+      name="viewport"
+      content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"
+    />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Alfa+Slab+One&family=Barlow+Condensed:wght@500;600;700&display=swap"
+    />
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <canvas id="view" aria-label="3D view of downtown Crown Point"></canvas>
+    <div id="nogl" class="layer" style="padding: 30vh 24px; text-align: center" hidden>
+      This game needs WebGL 2. Try a newer browser or turn on hardware acceleration.
+    </div>
+    <div id="hud" class="layer" hidden>
+      <div id="hurt"></div>
+      <div id="ice"></div>
+      <div id="flash"></div>
+      <div id="dir"><i></i></div>
+      <div id="arrow" hidden><i></i><b></b></div>
+      <div id="floats"></div>
+      <div id="cross"><i></i><i></i><i></i><i></i></div>
+      <div id="top">
+        <div id="goal">
+          <div id="rd" class="slab" hidden></div>
+          <b></b><span></span>
+          <div id="hp"><i></i></div>
+          <div id="perks"></div>
+        </div>
+        <div>
+          <canvas id="mm" width="208" height="208"></canvas>
+          <div id="cash"><b></b><span></span></div>
+        </div>
+      </div>
+      <div id="pws"></div>
+      <button id="pause" aria-label="Pause"></button>
+      <div id="boss" hidden>
+        The Ghost Bride
+        <div><i></i></div>
+      </div>
+      <div id="combo" class="slab" hidden></div>
+      <div id="feed"></div>
+      <div id="say"></div>
+      <div id="slam" hidden><b></b><span></span></div>
+      <div id="rin" hidden><b></b><span>Round</span></div>
+      <div id="stick"><i></i></div>
+      <button id="use" hidden><b></b><small></small><i></i></button
+      ><button id="ammo" aria-label="Reload"><small></small><b></b><span></span></button>
+      <button id="dash" class="pad" aria-label="Dash">
+        <svg viewBox="0 0 24 24"><path d="M4 5l7 7-7 7M12 5l7 7-7 7" /></svg></button
+      ><button id="swap" class="pad" aria-label="Swap gun">
+        <svg viewBox="0 0 24 24"><path d="M4 8h15l-4-4M20 16H5l4 4" /></svg></button
+      ><button id="nade" class="pad" aria-label="Throw bomb">
+        <svg viewBox="0 0 24 24">
+          <circle cx="10.500" cy="14.500" r="6.500" />
+          <path d="M15 9.500l2.500-2.500M17 6c1.500-2.500 3.500-2 4-.5M20.500 9.500l.8.8" /></svg
+        ><i></i></button
+      ><button id="fire" class="pad" aria-label="Fire">
+        <svg viewBox="0 0 24 24">
+          <circle cx="12" cy="12" r="7" />
+          <path d="M12 2v6M12 16v6M2 12h6M16 12h6" />
+        </svg>
+      </button>
+    </div>
+    <div id="menu" class="layer" hidden>
+      <div id="title">
+        <h1>Dead<br />Square</h1>
+        <p>Crown Point, Indiana. The dead are up early.</p>
+      </div>
+      <div id="panel">
+        <div id="tabs" role="tablist">
+          <button data-t="calls" role="tab">Calls</button><button data-t="rounds" role="tab">Rounds</button
+          ><button data-t="guns" role="tab">Guns</button><button data-t="opts" role="tab">Settings</button
+          ><span></span>
+        </div>
+        <div id="body"></div>
+      </div>
+    </div>
+    <div id="card" class="layer" hidden><div></div></div>
+    <div id="load0" class="layer" style="display: grid; place-items: center; background: var(--deep)">
+      <span class="slab" style="font-size: 24px">Waking the town…</span>
+    </div>
+    <!-- Load order matters: data, engine, world, then the game files. -->
+    <script src="src/data/town.js"></script>
+    <script src="src/data/models.js"></script>
+    <script src="src/data/sounds.js"></script>
+    <script src="src/engine.js"></script>
+    <script src="src/world.js"></script>
+    <script src="src/game/utils.js"></script>
+    <script src="src/game/config.js"></script>
+    <script src="src/game/save.js"></script>
+    <script src="src/game/audio.js"></script>
+    <script src="src/game/state.js"></script>
+    <script src="src/game/spawning.js"></script>
+    <script src="src/game/missions.js"></script>
+    <script src="src/game/combat.js"></script>
+    <script src="src/game/input.js"></script>
+    <script src="src/game/simulation.js"></script>
+    <script src="src/game/characters.js"></script>
+    <script src="src/game/guns-art.js"></script>
+    <script src="src/game/draw-world.js"></script>
+    <script src="src/game/streets.js"></script>
+    <script src="src/game/feedback.js"></script>
+    <script src="src/game/powerups.js"></script>
+    <script src="src/game/shops.js"></script>
+    <script src="src/game/props.js"></script>
+    <script src="src/game/camera.js"></script>
+    <script src="src/game/hud.js"></script>
+    <script src="src/game/menus.js"></script>
+    <script src="src/game/main.js"></script>
+  </body>
+</html>

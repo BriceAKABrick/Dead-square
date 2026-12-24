@@ -132,6 +132,15 @@ const folk = [
   [2, 119],
 ];
 
+// Doorways the dead climb out of: metres between them, seconds an attack takes to land,
+// and how much of a 100 health bar one ordinary hit takes in Rounds.
+const ENTGAP = 26;
+const SWING = 0.46;
+const ROUNDHIT = 45;
+// Rounds pace. A zombie rolls (round * 8 + up to 35): under JOG it shuffles, under SPRINT it jogs, above that it sprints.
+const JOG = 40;
+const SPRINT = 72;
+
 const PW = {
   ins: { n: 'One Tap', t: 'Everything drops in one hit', c: [1, 0.22, 0.12], s: 22, w: 10 },
   dbl: { n: 'Double Pay', t: 'Every point counts twice', c: [1, 0.72, 0.18], s: 25, w: 10 },
@@ -139,6 +148,7 @@ const PW = {
   bell: { n: 'Church Bell', t: 'It tolls for all of them', c: [0.75, 0.85, 1], w: 7 },
   frz: { n: 'Cold Snap', t: 'The dead freeze where they stand', c: [0.35, 0.75, 1], s: 11, w: 8 },
   box: { n: 'Clearance', t: 'Mystery box is 10 points', c: [1, 0.4, 0.9], s: 25, w: 5 },
+  fix: { n: 'Barn Raising', t: 'Every doorway boarded back up', c: [1, 0.55, 0.2], w: 6 },
 };
 
 const PK = {

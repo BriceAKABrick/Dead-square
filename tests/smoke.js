@@ -51,6 +51,38 @@ const check = (ok, label) => {
   check(sealed[0], 'square is sealed at the start of Rounds');
   check(sealed[1], 'buying South Main opens the way to the jail');
 
+  // Zombies must come from the boarded doorways, all get out, and never stay stuck in one.
+  const door = await page.evaluate(() => {
+    DS.sv.auto = false;
+    DS.begin('r');
+    DS.G.wait = 1e9;
+    DS.P.safe = 1e9;
+    const E = DS.ENT;
+    const reachable = E.filter(e => W.D[W.id(e.fx, e.fz)] != 65535).length;
+    const z = [];
+    for (let i = 0; i < 16; i++) z.push(DS.spawn(['walk', 'run', 'brute', 'pop'][i % 4]));
+    const inside = z.every(q => q && q.en);
+    for (let i = 0; i < 45 * 30; i++) {
+      DS.P.safe = 9;
+      DS.simcam();
+      DS.update(1 / 30);
+    }
+    const stuck = z.filter(q => !q.dead && q.en).length;
+    const e = E.find(q => DS.boards(q) == 0);
+    DS.P.x = e.fx;
+    DS.P.z = e.fz;
+    for (const q of z) q.dead = 9;
+    for (let i = 0; i < 3; i++) DS.update(1 / 30);
+    const offered = !!(DS.G.near && DS.G.near.e);
+    DS.use();
+    for (let i = 0; i < 180; i++) DS.update(1 / 30);
+    return { reachable, inside, stuck, offered, fixed: DS.boards(e) };
+  });
+  check(door.reachable >= 7, door.reachable + ' doorways inside the sealed square');
+  check(door.inside, 'zombies spawn inside doorways');
+  check(!door.stuck, 'every zombie tears its way out');
+  check(door.offered && door.fixed == 6, 'a broken doorway can be boarded up again');
+
   for (const [id, own, lv] of [
     [0, [0], 0],
     [1, [0, 1], 0],

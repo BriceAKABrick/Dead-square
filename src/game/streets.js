@@ -19,12 +19,12 @@ const block = (x0, z0, x1, z1) => {
     }
 };
 
-const seg = (a, b, g) => {
+const seg = (a, b, g, hw = 1.15) => {
   const dx = b[0] - a[0];
   const dz = b[1] - a[1];
   const l = hypot(dx, dz);
-  const nx = (-dz / l) * 1.15;
-  const nz = (dx / l) * 1.15;
+  const nx = (-dz / l) * hw;
+  const nz = (dx / l) * hw;
   let p = [
     [a[0] + nx, a[1] + nz],
     [b[0] + nx, b[1] + nz],

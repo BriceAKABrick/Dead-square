@@ -20,6 +20,7 @@ const drawWorld = () => {
       }
     }
   if (m) {
+    for (const e of ENT) drawEntry(e);
     for (const t of m.tanks) if (!t.gone && hypot(t.x - P.x, t.z - P.z) < 60) tank(t);
     for (const g of m.gates) drawGate(g);
     for (const s of m.shops) {
@@ -113,7 +114,18 @@ const drawWorld = () => {
         );
       }
   }
-  for (const f of FX) bx(jt(null, f.x, f.y, f.z, f.l * 9, f.l * 7, 0), 0, 0, 0, f.s, f.s, f.s, f.c, f.e);
+  for (const f of FX)
+    bx(
+      jt(null, f.x, f.y, f.z, f.l * 9, f.l * 7, 0),
+      0,
+      0,
+      0,
+      f.w || f.s,
+      f.w ? f.s * 0.35 : f.s,
+      f.s,
+      f.c,
+      f.e,
+    );
   for (const b of BEAMS) {
     if (b.k == 'shot')
       GL.beam(b.a, b.b, b.fg ? 0.03 : 0.018, b.fg ? [0.3, 0.85, 1] : [1, 0.75, 0.4], b.fg ? 1.6 : 1.1);

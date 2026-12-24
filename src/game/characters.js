@@ -209,17 +209,28 @@ const drawZ = z => {
   const s = z.K.s * (1 + (((n * 7) % 11) - 5) * 0.008);
   const t = z.t + n;
   const w = sin(t * 1.7) * 0.12;
-  const at = z.sw > 0 ? sin(((0.42 - z.sw) / 0.42) * PI) : 0;
+  // attack: k runs 0 to 1. Pull back first, then whip through. am picks right, left, both or a grab.
+  const ak = z.sw > 0 ? 1 - z.sw / SWING : 0;
+  const swing = ak
+    ? ak < 0.45
+      ? -0.45 * sin((ak / 0.45) * PI * 0.5)
+      : -0.45 + 1.45 * ((ak - 0.45) / 0.55) ** 0.7
+    : 0;
+  const at = max(0, swing);
+  const gait = kd == 'walk' ? z.gait || 0 : 0;
   const hit = max(0, z.hit);
   const mv = z.mv ? 1 : 0.15;
   const ph = z.ph * (run ? 1 : 1);
-  const limp = run || bt ? 1 : 0.45 + (n % 5) * 0.13;
-  const A = run ? 0.95 : bt ? 0.45 : 0.42;
-  const L = [stepL(ph, A * mv, run ? 1.5 : 0.65), stepL(ph + PI, A * limp * mv, (run ? 1.5 : 0.65) * limp)];
+  const limp = run || bt || gait > 1 ? 1 : (gait ? 0.75 : 0.45) + (n % 5) * (gait ? 0.05 : 0.13);
+  const A = run ? 0.95 : bt ? 0.45 : [0.42, 0.66, 0.92][gait];
+  const KN = run ? 1.5 : [0.65, 1.0, 1.4][gait];
+  const L = [stepL(ph, A * mv, KN), stepL(ph + PI, A * limp * mv, KN * limp)];
   const sd = n % 2 ? 1 : -1;
   let P0 = {
-    lean: (run ? 0.55 : bt ? 0.34 : pp ? -0.05 : 0.22 + (n % 4) * 0.05) + at * 0.22 - hit * 3,
-    twist: sin(ph) * (run ? 0.3 : 0.14) + w * 0.5,
+    lean:
+      (run ? 0.55 : bt ? 0.34 : pp ? -0.05 : [0.22, 0.34, 0.48][gait] + (n % 4) * 0.05) + at * 0.22 - hit * 3,
+    twist:
+      sin(ph) * (run ? 0.3 : 0.14 + gait * 0.07) + w * 0.5 + (z.am < 2 ? swing * (z.am ? 0.7 : -0.7) : 0),
     hip: -sin(ph) * 0.1,
     sway: sin(ph) * (run ? 0.02 : 0.045),
     roll: sin(ph) * 0.05,
@@ -259,6 +270,65 @@ const drawZ = z => {
               [re + w - at * 0.6, 0.06, 0.45 - at * 0.35, 0.1, 0.75],
               [re - 0.2 - w - at * 0.8, 0.1, 0.6 - at * 0.4, 0.1, 0.7],
             ];
+  // jogging and sprinting: arms reach and pump instead of hanging
+  if (gait) {
+    const g2 = gait > 1;
+    P0.arms = [0, 1].map(i => {
+      const pump = sin(ph) * (i ? -1 : 1);
+      return n % 3
+        ? [-1.15 - (i ? 0.2 : 0) + pump * (g2 ? 0.4 : 0.22), 0.12, 0.35, 0.1, 0.8]
+        : [-0.25 + pump * (g2 ? 0.95 : 0.55), 0.24, 0.85, 0, 0.6];
+    });
+    P0.head = [-0.2 - gait * 0.08 + w * 0.5 - hit * 2, w, sd * 0.16];
+  }
+  // the swing itself
+  if (swing && !br && !pp) {
+    P0.arms = P0.arms.map((a, i) => {
+      if (z.am < 2 && z.am != 1 - i) return a;
+      if (z.am == 3) return [-1.5 - swing * 0.35, 0.3 - at * 0.42, 0.55 - at * 0.35, 0, 0.9];
+      return swing < 0
+        ? [-1.5 + swing * 2.6, 0.5 - swing * 0.8, 0.9, 0, 0.7]
+        : [-2.3 + at * 1.9, 0.65 - at * 0.95, 0.35, 0, 0.7];
+    });
+    P0.jaw = 0.55;
+  }
+  // knocked off balance by a heavy hit
+  if (z.sg > 0) {
+    const q = sin((1 - z.sg / 0.55) * PI);
+    P0.lean -= 0.55 * q;
+    P0.twist += 0.6 * q * (z.sgs || 1);
+    P0.head = [-0.55 * q, 0.4 * q * (z.sgs || 1), 0.3 * q];
+    P0.arms = P0.arms.map(a => [a[0] + 0.7 * q, a[1] + 0.55 * q, a[2], 0, 0.3]);
+  }
+  // at the boards: hands on the planks, wrenching
+  if (z.tear) {
+    const y = z.t * 5.2;
+    P0.arms = [
+      [-1.55 + sin(y) * 0.3, 0.15, 0.55 + sin(y) * 0.45, 0, 1],
+      [-1.75 - sin(y) * 0.3, 0.15, 0.55 - sin(y) * 0.45, 0, 1],
+    ];
+    P0.lean = 0.12 + sin(y) * 0.12;
+    P0.twist = sin(y) * 0.3;
+    P0.jaw = 0.4;
+  }
+  // over the sill
+  if (z.climb > 0) {
+    const k = min(1, z.climb);
+    const q = sin(k * PI);
+    const a = clamp(k * 2.2, 0, 1) * clamp((1.05 - k) * 4, 0, 1);
+    const b = clamp((k - 0.4) * 3, 0, 1) * clamp((1.02 - k) * 5, 0, 1);
+    P0.legs = [
+      [-1.5 * a, 1.5 * a],
+      [-1.35 * b, 1.7 * b],
+    ];
+    P0.lean = 0.25 + q * 0.75;
+    P0.twist = q * 0.3 * sd;
+    P0.head = [-0.55 * q, 0, 0.1 * sd];
+    P0.arms = [
+      [-1.0 + k * 0.5, 0.5, 0.35, 0, 0.8],
+      [-1.35 + k * 0.6, 0.45, 0.25, 0, 0.8],
+    ];
+  }
   if (br) {
     P0.legs = [stepL(ph, 0.3 * mv, 0.4), stepL(ph + PI, 0.3 * mv, 0.4)];
     P0.lean = 0.12 - hit * 2;

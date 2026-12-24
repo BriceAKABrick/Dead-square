@@ -46,6 +46,11 @@ const grant = (k, x = P.x, z = P.z) => {
     P.nades = 4;
     P.rel = 0;
   }
+  if (k == 'fix') {
+    fixAll();
+    tune([0, 0, 7, 7, 12], 0.09);
+    if (G.rounds) earn(200, P.x, 2.3, P.z, 'big');
+  }
   if (k == 'frz') {
     SND.ice();
     tune([24, 19, 16, 12], 0.12);

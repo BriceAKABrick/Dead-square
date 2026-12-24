@@ -1008,3 +1008,7 @@ h2,
     padding-top: var(--t);
   }
 }
+
+#feed {
+  max-width: min(66vw, 420px);
+}

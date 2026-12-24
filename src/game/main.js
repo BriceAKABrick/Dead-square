@@ -52,6 +52,11 @@ const tick = dt => {
 };
 
 window.DS = {
+  get ENT() {
+    return ENT;
+  },
+  boards,
+  blowOpen,
   stop: false,
   BUF,
   play,

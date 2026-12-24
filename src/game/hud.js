@@ -148,7 +148,7 @@ const hud = () => {
     const n = G.near;
     txt('#use b', n.n);
     txt('#use small', n.t);
-    txt('#use i', n.c ? n.c.toLocaleString() : 'Take');
+    txt('#use i', n.c ? n.c.toLocaleString() : n.l || 'Take');
     U.className = G.pts < n.c ? 'no' : '';
   }
   const ar = $('#arrow');
@@ -187,6 +187,11 @@ const hud = () => {
     mc.arc(P.x + dx * k, P.z + dz * k, r, 0, 7);
     mc.fill();
   };
+  for (const e of ENT) {
+    if (hypot(e.x - P.x, e.z - P.z) > 46) continue;
+    const n = boards(e);
+    dot(e.x, e.z, 2.3, n > 3 ? '#ffb45e' : n || (T * 4) % 1 < 0.5 ? '#ff5a2e' : '#ffffff');
+  }
   for (const g of G.gates)
     if (!g.open) {
       mc.strokeStyle = g.buy ? '#8dffa6' : '#ff9a3c';

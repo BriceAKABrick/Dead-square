@@ -56,6 +56,11 @@ const nearBy = g => {
       g.near = o;
     }
   };
+  for (const e of ENT)
+    if (e != P.fix && boards(e) < BOARDS) {
+      const d = hypot(e.fx - P.x, e.fz - P.z);
+      if (d < 2.4) put(d + 0.3, { e, c: 0, n: 'Board it up', t: boards(e) + ' of 6 boards left', l: 'Fix' });
+    }
   for (const s of g.shops) {
     const d = hypot(s.x - P.x, s.z - P.z) - (s.k == 'tree' ? 1.4 : 0);
     if (d > 2.7) continue;
@@ -120,6 +125,11 @@ const use = () => {
     float('-' + n.c, P.x, 2.1, P.z, 'bad');
   }
   G.near = null;
+  if (n.e) {
+    P.fix = n.e;
+    P.ft = 0.15;
+    return;
+  }
   if (n.q) return openGate(n.q);
   const s = n.s;
   if (s.k == 'box') {
@@ -156,6 +166,8 @@ const use = () => {
 
 // everything on the street that animates or runs on a timer
 const arcade = dt => {
+  entries(dt);
+  nearBy(G);
   const g = G;
   for (const k in g.pw)
     if (g.pw[k] > 0) {
@@ -320,7 +332,7 @@ const arcade = dt => {
   // the sack-carrying thief: runs away from you with a gift
   if ((g.st -= dt) <= 0 && !g.over) {
     g.st = 1e9;
-    const z = spawn('loot', 10, 24);
+    const z = spawn('loot');
     if (z) {
       z.life = 24;
       slam('Bad Santa', 'Catch him before he gets away with the gifts', [1, 0.25, 0.2]);
@@ -362,7 +374,7 @@ const knock = (z, d = 30) => {
   const dx = z.x - P.x;
   const dz = z.z - P.z;
   const l = hypot(dx, dz) || 1;
-  if (z.kind != 'brute' && z.kind != 'bride') {
+  if (z.kind != 'brute' && z.kind != 'bride' && !z.en) {
     z.dn = 0.01;
     z.fall = -1;
     z.sw = 0;

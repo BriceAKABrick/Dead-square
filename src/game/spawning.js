@@ -1,6 +1,7 @@
 // Creating zombies.
 
-const spawn = (kind, near = 20, far = 40, pos) => {
+// pos given: rises out of the snow there (the Bride). Otherwise it comes through a boarded doorway.
+const spawn = (kind, pos) => {
   const K = KINDS[kind];
   const o = {
     kind,
@@ -26,32 +27,31 @@ const spawn = (kind, near = 20, far = 40, pos) => {
     o.x = pos[0];
     o.z = pos[1];
   } else {
-    let ok = 0;
-    for (let k = 0; k < 60 && !ok; k++) {
-      const n = R(W.NC) | 0;
-      const d = W.D[n] * 1.5 * 0.85;
-      if (W.blk[n] || d < near || d > far) continue;
-      const c = W.cell(n);
-      const h = hypot(c[0] - P.x, c[1] - P.z);
-      if (h < near * 0.7) continue;
-      const a = abs(wrap(atan2(c[0] - P.x, c[1] - P.z) - P.yaw));
-      if (k < 35 && a < 0.55 && h < 26 && W.sees(P.x, P.z, ...c)) continue;
-      o.x = c[0];
-      o.z = c[1];
-      ok = 1;
-    }
-    if (!ok) return null;
+    const e = pickEntry();
+    if (!e) return null;
+    o.en = e;
+    o.eq = -1.6 - R(0.8);
+    o.es = o.side * 0.3;
+    o.up = 1;
+    const q = entAt(e, o.eq, o.es);
+    o.x = q[0];
+    o.z = q[1];
+    if (kind == 'loot') blowOpen(e);
   }
   if (kind == 'loot') o.seed = 6;
-  if (kind == 'walk' && R() < 0.1) {
-    o.cr = 1;
-    o.sp *= 0.72;
-  }
+  // how it moves: 0 shuffle, 1 jog, 2 sprint
+  const roll = G.rounds ? G.round * 8 + R(35) : G.id * 6 + G.tier * 8 + R(62);
+  o.gait = kind == 'run' ? 2 : kind != 'walk' ? 0 : roll < JOG ? 0 : roll < SPRINT ? 1 : 2;
+  setGait(o);
   o.max = o.hp = K.hp * G.hard * (o.cr ? 0.7 : 1);
   o.yaw = atan2(P.x - o.x, P.z - o.z);
   Z.push(o);
-  puff(o.x, 0.1, o.z, 14, [0.75, 0.8, 0.9], 2.4, 0.05);
+  if (pos) puff(o.x, 0.1, o.z, 14, [0.75, 0.8, 0.9], 2.4, 0.05);
   return o;
+};
+
+const setGait = z => {
+  if (z.kind == 'walk') z.sp = [1.45, 2.9, 4.4][z.gait] * R(0.88, 1.14);
 };
 
 const mix = w => {

@@ -116,6 +116,11 @@ const update = dt => {
       }
     }
     z.atk -= dt;
+    if (z.en) {
+      enter(z, dt);
+      continue;
+    }
+    z.sg = max(0, (z.sg || 0) - dt);
     if (z.kind == 'loot') {
       z.life -= dt;
       if (R() < dt * 3) SND.jingle([z.x, z.z]);
@@ -169,7 +174,7 @@ const update = dt => {
       z.ux = z.x;
       z.uz = z.z;
     }
-    if ((d > 72 || z.lost) && z.kind != 'bride') {
+    if ((d > 60 || z.lost) && z.kind != 'bride') {
       z.dead = 99;
       if (G.rounds) G.left++;
       continue;
@@ -187,7 +192,8 @@ const update = dt => {
         z.hop = max(0, sin(((0.5 - z.lp) / 0.5) * PI)) * 0.55;
       } else z.hop = 0;
     }
-    let sp = z.sp * (z.hit > 0 ? 0.35 : 1) * (z.lp > 0 ? 2.3 : 1) * (G.pw.frz > 0 ? 0.35 : 1);
+    let sp =
+      z.sp * (z.hit > 0 ? 0.55 : 1) * (z.sg > 0 ? 0.3 : 1) * (z.lp > 0 ? 2.3 : 1) * (G.pw.frz > 0 ? 0.35 : 1);
     let dir = [dx / d, dz / d];
     if (z.kind == 'bride') {
       z.cd = (z.cd ?? 6) - dt;
@@ -196,7 +202,10 @@ const update = dt => {
         z.cast = 1.7;
         SND.scream();
         shake = 0.3;
-        for (let i = 0; i < 4 + G.tier; i++) spawn(R() < 0.5 ? 'run' : 'walk', 7, 20);
+        // her scream bursts the nearest doorways open
+        const by = [...ENT].sort((a, b) => hypot(a.x - P.x, a.z - P.z) - hypot(b.x - P.x, b.z - P.z));
+        by.slice(0, 3).forEach(blowOpen);
+        for (let i = 0; i < 4 + G.tier; i++) spawn(R() < 0.5 ? 'run' : 'walk');
       }
       if (z.cast > 0) {
         z.cast -= dt;
@@ -209,21 +218,43 @@ const update = dt => {
     } else z.see = W.sees(z.x, z.z, P.x, P.z);
     if (d <= 9 && !z.see) dir = W.step(z.x, z.z);
     const near = 1.05 + 0.35 * z.K.s;
-    if (d < near + 0.25 && z.atk <= 0 && !P.dead) {
-      z.atk = 1.05;
-      z.sw = 0.42;
+    // think: close in, wind up, swing. Fast ones start the swing on the run and carry on through it.
+    const quick = z.kind == 'run' || z.gait > 0;
+    if (d < near + (quick ? 0.75 : 0.25) && z.atk <= 0 && !(z.sg > 0) && !P.dead && z.see) {
+      z.atk = quick ? 1.0 : 1.25;
+      z.sw = SWING;
+      z.am = R(4) | 0;
       if (R() < 0.6) SND.snarl(z);
     }
     if (z.sw > 0 && (z.sw -= dt) <= 0) {
       if (z.kind == 'pop') {
         hurtZ(z, 1e6, 0, [0, 0]);
-      } else if (hypot(P.x - z.x, P.z - z.z) < near + 0.55) hurtP(z.K.dmg, z.x, z.z);
+      } else if (hypot(P.x - z.x, P.z - z.z) < near + 0.5) {
+        hurtP(hitDmg(z), z.x, z.z);
+        // a second swing follows quickly if you stay put
+        if (R() < 0.45) z.atk = 0.35;
+      }
     }
     if (d < near) sp = 0;
+    else if (z.sw > 0 && !quick) sp *= 0.35;
+    if (P.dead) sp *= 0.35;
+    // breath on your neck: a warning snarl from anything close behind you
+    if (d < 4.2 && T > (P.warn || 0) && !P.dead && abs(wrap(atan2(-dx, -dz) - P.yaw)) > 2) {
+      P.warn = T + 2.4;
+      SND.snarl(z);
+    }
+    // they turn at a set rate instead of snapping round, so a crowd strings out into a train you can lead
+    const want = atan2(sp ? dir[0] : dx, sp ? dir[1] : dz);
+    z.yaw += clamp(wrap(want - z.yaw), -1, 1) * min(1, dt * (quick ? 5 : 3.6) * (d < 3 ? 1.6 : 1));
+    const steer = quick && z.see ? 0.6 : 0.3;
+    const fx = dir[0] * (1 - steer) + sin(z.yaw) * steer;
+    const fz = dir[1] * (1 - steer) + cos(z.yaw) * steer;
+    const fl = max(0.5, hypot(fx, fz));
+    dir = [fx / fl, fz / fl];
     let ax = dir[0] * sp;
     let az = dir[1] * sp;
     for (const o of Z)
-      if (o !== z && !o.dead) {
+      if (o !== z && !o.dead && !o.en) {
         const ex = z.x - o.x;
         const ez = z.z - o.z;
         const q = ex * ex + ez * ez;
@@ -239,7 +270,6 @@ const update = dt => {
     W.push(z, 0.38 * min(z.K.s, 1.2));
     z.ph += max(sp, 0.3) * dt * (2.5 / z.K.s);
     z.mv = sp;
-    z.yaw += clamp(wrap(atan2(sp ? dir[0] : dx, sp ? dir[1] : dz) - z.yaw), -1, 1) * min(1, dt * 8);
   }
   Z = Z.filter(z => z.dead < 2.6);
   for (const a of ALLY) {

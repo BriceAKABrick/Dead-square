@@ -217,6 +217,18 @@ const SND = {
   },
   snarl: z => play(pickS('snarl', 6), 0.95, vr(z), 0, [z.x, z.z]),
   die: z => play(pickS('die', 4), 0.75, vr(z), 0, [z.x, z.z]),
+  crack: p => {
+    play('thud', 0.9, R(1.5, 1.9), 0, p);
+    const v = 1 / (1 + (hypot(p[0] - P.x, p[1] - P.z) / 8) ** 1.7);
+    noise(2600, 300, 0.16, 0.45 * v, 'bandpass');
+    noise(900, 200, 0.09, 0.4 * v, 'bandpass', 0.05);
+  },
+  hammer: () => {
+    play('thud', 0.7, 2.1);
+    play('thud', 0.6, 2.3, 0.13);
+    chime(2300, 0, 0.05, 0.12);
+    chime(2500, 0.13, 0.05, 0.12);
+  },
   boom: p => {
     play(pickS('boom', 2), 1.5, R(0.85, 1.05), 0, p);
     noise(700, 40, 0.8, 0.5);

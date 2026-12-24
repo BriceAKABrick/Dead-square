@@ -33,6 +33,7 @@ const begin = id => {
     st: rounds ? 1e9 : R(25, 60),
     slow: 0,
   };
+  resetEntries();
   G.gates = setGates(rounds);
   DEC.length = 0;
   G.tanks = TANKS.map(t => reach({ x: t[0], z: t[1], hp: 40, f: 0 }, 0.1)).map(t => ({
@@ -150,7 +151,7 @@ const begin = id => {
   say(
     rounds ? 'Rounds' : CALLS[id].n,
     rounds
-      ? 'Buy guns off the walls, open the streets, find the box.'
+      ? 'They come through the boarded doorways. Keep them shut.'
       : sv.seen
         ? ''
         : 'Left thumb moves, right thumb aims. Guns fire on their own when you are on target.',
@@ -159,6 +160,8 @@ const begin = id => {
   sv.seen = true;
   if (!sv.dash) setTimeout(() => G && feed('New: the arrows button dashes through them', 'g'), 3500);
   sv.dash = 1;
+  if (!sv.door) setTimeout(() => G && feed('New: stand at a broken doorway to board it up', 'g'), 9000);
+  sv.door = 1;
   save();
   SND.bell(1);
 };
@@ -175,12 +178,13 @@ const mission = dt => {
         g.left = 8 + g.round * 4;
         g.hard = 1 + 0.17 * (g.round - 1);
         g.pn = 0;
+        g.wage = 100 + g.round * 20;
         P.nades = min(4, P.nades + (g.round > 1 ? 2 : 0));
         SND.bell(min(g.round, 3));
         roundFx(g.round);
         if (g.round > 1 && R() < 0.4) g.st = R(6, 20);
         if (g.round % 5 == 0) {
-          g.boss = spawn('bride', 0, 0, [-24.5, 0]);
+          g.boss = spawn('bride', [-24.5, 0]);
           g.boss.max = g.boss.hp = 2300 * g.hard;
           SND.scream();
           say('She is here', 'The Ghost Bride walks this round.', 3.5);
@@ -188,6 +192,9 @@ const mission = dt => {
       }
     } else {
       const al = Z.filter(z => !z.dead).length;
+      // the last few come at you flat out so a round never drags
+      if (!g.left && al < 3)
+        for (const z of Z) if (z.kind == 'walk' && z.gait < 2 && !z.cr) ((z.gait = 2), setGait(z));
       if (g.left > 0) {
         g.sp -= dt;
         if (g.sp <= 0 && al < min(26, 8 + g.round * 2)) {
@@ -195,7 +202,7 @@ const mission = dt => {
           if (
             spawn(
               mix({
-                run: min(0.8, g.round * 0.09),
+                run: min(0.45, g.round * 0.05),
                 brute: g.round > 4 ? 0.05 : 0,
                 pop: g.round > 2 ? 0.07 : 0,
               }),
@@ -215,7 +222,6 @@ const mission = dt => {
       g.wait > 0 && g.round
         ? 'Next round in ' + Math.ceil(g.wait)
         : g.left + Z.filter(z => !z.dead && z.kind != 'loot').length + ' left';
-    nearBy(g);
     return;
   }
   const T = g.tier;
@@ -299,7 +305,7 @@ const mission = dt => {
   }
   if (g.id == 4) {
     if (!g.boss) {
-      g.boss = spawn('bride', 0, 0, [-24.5, 0]);
+      g.boss = spawn('bride', [-24.5, 0]);
       SND.scream();
       say('The Ghost Bride', 'She calls the dead when she screams. Shoot her while she stands still.', 4);
     }

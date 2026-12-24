@@ -8,6 +8,12 @@ const hurtZ = (z, d, head, dir) => {
   if (ice) d *= 1.5;
   z.hp -= d;
   z.hit = 0.12;
+  // a heavy hit staggers it: slower, swing broken off
+  if ((head || d > z.max * 0.4) && z.hp > 0 && z.kind != 'brute' && z.kind != 'bride' && !(z.sg > 0)) {
+    z.sg = 0.55;
+    z.sgs = R() < 0.5 ? 1 : -1;
+    z.sw = 0;
+  }
   const C = ice
     ? [0.7, 0.88, 1]
     : z.kind == 'bride'
@@ -21,9 +27,9 @@ const hurtZ = (z, d, head, dir) => {
     z.x += dir[0] * 0.09;
     z.z += dir[1] * 0.09;
   }
-  if (z.kind == 'walk' && !z.cr && !head && z.hp > 0 && z.hp < z.max * 0.38 && R() < 0.22) {
+  if (z.kind == 'walk' && !z.cr && !z.en && !head && z.hp > 0 && z.hp < z.max * 0.38 && R() < 0.22) {
     z.cr = 1;
-    z.sp *= 0.7;
+    z.sp = 1.1;
     puff(z.x, 0.5, z.z, 16, C, 3.4, 0.08);
   }
   if (G.rounds && z.hp > 0 && !z.quiet && !(z.pt > T)) {
@@ -102,7 +108,7 @@ const hurtP = (d, x, z) => {
   if (x != null) P.hd = [x, z, T];
   P.hp -= d * (1 + 0.12 * (G.rounds ? 0 : G.tier));
   P.hurt = 0;
-  P.safe = 0.25;
+  P.safe = 0.3;
   shake = min(0.5, shake + 0.25);
   SND.hurt();
   if (P.hp <= 0 && G.perk.egg) return wind();
@@ -127,10 +133,21 @@ const boom = (x, z, r, d, self) => {
   for (const q of [...Z])
     if (!q.dead) {
       const h = hypot(q.x - x, q.z - z);
-      if (h < r + 0.4) hurtZ(q, d * (1 - (0.5 * h) / r), 0, [(q.x - x) / (h || 1), (q.z - z) / (h || 1)]);
+      if (h < r + 0.4) {
+        hurtZ(q, d * (1 - (0.5 * h) / r), 0, [(q.x - x) / (h || 1), (q.z - z) / (h || 1)]);
+        // survivors of a blast often lose their legs
+        if (!q.dead && q.kind == 'walk' && !q.cr && !q.en && R() < 0.5) {
+          q.cr = 1;
+          q.sp = 1.1;
+          puff(q.x, 0.5, q.z, 16, [0.34, 0.02, 0.02], 3.4, 0.08);
+        }
+      }
     }
   if (self && hypot(P.x - x, P.z - z) < r * 0.8) hurtP(self, x, z);
 };
+
+// Rounds uses two or three hits to go down; missions keep each enemy's own damage.
+const hitDmg = z => (G.rounds ? max(z.K.dmg, z.K.dmg && ROUNDHIT) : z.K.dmg);
 
 const ht = z => (z.cr || z.dn > 0 ? [0.3, 0.42] : [1.12 * z.K.s, 1.66 * z.K.s]);
 
